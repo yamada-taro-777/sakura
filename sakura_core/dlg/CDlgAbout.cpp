@@ -283,11 +283,27 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 				if( hChild != hUrl ){
 					RECT rcChild;
 					::GetWindowRect( hChild, &rcChild );
-					// 高さがほぼ同じ（上下10ピクセル以内）で、縦幅が小さい1行ラベルをすべて非表示にする
 					if( abs( rcChild.top - rcUrl.top ) < 10 && (rcChild.bottom - rcChild.top) < 40 ){
 						::ShowWindow( hChild, SW_HIDE );
 					}
 				}
+			}
+		}
+	}
+	HWND hVer = GetItemHwnd( IDC_EDIT_VER );
+	if( hVer != nullptr ){
+		RECT rcVer;
+		::GetWindowRect( hVer, &rcVer );
+		for( HWND hChild = ::GetWindow( GetHwnd(), GW_CHILD ); hChild != nullptr; hChild = ::GetWindow( hChild, GW_HWNDNEXT ) ){
+			WCHAR szText[64] = { 0 };
+			::GetWindowTextW( hChild, szText, 64 );
+			if( wcsstr( szText, L"原作者" ) != nullptr ){
+				RECT rcAuthor;
+				::GetWindowRect( hChild, &rcAuthor );
+				POINT pt = { rcAuthor.left, rcVer.top + 35 }; // 1行目のバージョン表記から35px下に配置
+				::ScreenToClient( GetHwnd(), &pt );
+				::SetWindowPos( hChild, nullptr, pt.x, pt.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
+				break;
 			}
 		}
 	}
