@@ -280,10 +280,11 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 			::GetWindowRect( hUrl, &rcUrl );
 			::ShowWindow( hUrl, SW_HIDE );
 			for( HWND hChild = ::GetWindow( GetHwnd(), GW_CHILD ); hChild != nullptr; hChild = ::GetWindow( hChild, GW_HWNDNEXT ) ){
-				if( hChild != hUrl && ::IsWindowVisible( hChild ) ){
+				if( hChild != hUrl ){
 					RECT rcChild;
 					::GetWindowRect( hChild, &rcChild );
-					if( abs( rcChild.top - rcUrl.top ) < 5 && rcChild.right <= rcUrl.left ){
+					// 高さがほぼ同じ（上下10ピクセル以内）で、縦幅が小さい1行ラベルをすべて非表示にする
+					if( abs( rcChild.top - rcUrl.top ) < 10 && (rcChild.bottom - rcChild.top) < 40 ){
 						::ShowWindow( hChild, SW_HIDE );
 					}
 				}
