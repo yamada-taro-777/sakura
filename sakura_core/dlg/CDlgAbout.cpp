@@ -290,18 +290,24 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 			}
 		}
 	}
+	// 2. 上部テキストボックス(IDC_EDIT_VER)の高さを1行分に縮め、後続コントロールを空行なしで並べる
 	HWND hVer = GetItemHwnd( IDC_EDIT_VER );
 	if( hVer != nullptr ){
 		RECT rcVer;
 		::GetWindowRect( hVer, &rcVer );
+		int verWidth = rcVer.right - rcVer.left;
+		int verHeight = 24; // 1行分の高さに縮めて、下のラベルと重ならないようにする
+		::SetWindowPos( hVer, nullptr, 0, 0, verWidth, verHeight, SWP_NOMOVE | SWP_NOZORDER );
 
-		HWND hAuthor = nullptr;
-		HWND hCopy   = nullptr;
-		HWND hDesc   = nullptr;
-		HWND hOk     = GetItemHwnd( IDOK );
+		// 縮めた後の IDC_EDIT_VER の位置を再取得
+		::GetWindowRect( hVer, &rcVer );
+
+		HWND hAuthor  = nullptr;
+		HWND hCopy    = nullptr;
+		HWND hDesc    = nullptr;
+		HWND hOk      = GetItemHwnd( IDOK );
 		HWND hBtnCopy = nullptr;
 
-		// 対象コントロールを探す
 		for( HWND hChild = ::GetWindow( GetHwnd(), GW_CHILD ); hChild != nullptr; hChild = ::GetWindow( hChild, GW_HWNDNEXT ) ){
 			WCHAR szText[128] = { 0 };
 			::GetWindowTextW( hChild, szText, 128 );
@@ -319,20 +325,20 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 			}
 		}
 
-		// 1) 「原作者:」をバージョン表記のすぐ下に移動
+		// 1) 「原作者:」をバージョン表記のすぐ下（+28px）に移動
 		if( hAuthor != nullptr ){
 			RECT rc;
 			::GetWindowRect( hAuthor, &rc );
-			POINT pt = { rc.left, rcVer.top + 35 };
+			POINT pt = { rc.left, rcVer.top + 28 };
 			::ScreenToClient( GetHwnd(), &pt );
 			::SetWindowPos( hAuthor, nullptr, pt.x, pt.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
 		}
 
-		// 2) 「Copyright」をそのすぐ下に移動
+		// 2) 「Copyright」を「原作者:」のすぐ次の行（+48px）に空行なしで配置
 		if( hCopy != nullptr ){
 			RECT rc;
 			::GetWindowRect( hCopy, &rc );
-			POINT pt = { rc.left, rcVer.top + 60 };
+			POINT pt = { rc.left, rcVer.top + 48 };
 			::ScreenToClient( GetHwnd(), &pt );
 			::SetWindowPos( hCopy, nullptr, pt.x, pt.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
 		}
@@ -341,30 +347,32 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 		if( hDesc != nullptr ){
 			RECT rcDesc;
 			::GetWindowRect( hDesc, &rcDesc );
-			int descHeight = rcDesc.bottom - rcDesc.top;
-
-			// 説明枠を Copyright のすぐ下（rcVer.top + 95）に配置
-			POINT ptDesc = { rcDesc.left, rcVer.top + 95 };
+			POINT ptDesc = { rcDesc.left, rcVer.top + 74 };
 			::ScreenToClient( GetHwnd(), &ptDesc );
 			::SetWindowPos( hDesc, nullptr, ptDesc.x, ptDesc.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
 
-			// ボタン（OK / 情報をコピー）を説明枠のすぐ下（+12px）に移動
-			int btnY = ptDesc.y + descHeight + 12;
+			// 移動後の説明枠のクライアント座標を取得し、その12px下にボタンを配置
+			RECT rcDescMoved;
+			::GetWindowRect( hDesc, &rcDescMoved );
+			POINT ptDescBottom = { rcDescMoved.left, rcDescMoved.bottom };
+			::ScreenToClient( GetHwnd(), &ptDescBottom );
+
+			int btnY = ptDescBottom.y + 12;
 			int btnHeight = 28;
 			if( hOk != nullptr ){
 				RECT rcOk;
 				::GetWindowRect( hOk, &rcOk );
 				btnHeight = rcOk.bottom - rcOk.top;
-				POINT ptOk = { rcOk.left, btnY };
+				POINT ptOk = { rcOk.left, rcOk.top };
 				::ScreenToClient( GetHwnd(), &ptOk );
-				::SetWindowPos( hOk, nullptr, ptOk.x, ptOk.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
+				::SetWindowPos( hOk, nullptr, ptOk.x, btnY, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
 			}
 			if( hBtnCopy != nullptr ){
 				RECT rcBtn;
 				::GetWindowRect( hBtnCopy, &rcBtn );
-				POINT ptBtn = { rcBtn.left, btnY };
+				POINT ptBtn = { rcBtn.left, rcBtn.top };
 				::ScreenToClient( GetHwnd(), &ptBtn );
-				::SetWindowPos( hBtnCopy, nullptr, ptBtn.x, ptBtn.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
+				::SetWindowPos( hBtnCopy, nullptr, ptBtn.x, btnY, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
 			}
 
 			// 4) ダイアログウィンドウ全体の高さを、ボタンの下に余白15pxを残して縮める
