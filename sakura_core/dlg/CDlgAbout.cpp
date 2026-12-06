@@ -329,20 +329,43 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 		if( hAuthor != nullptr ){
 			RECT rc;
 			::GetWindowRect( hAuthor, &rc );
+			int w = rc.right - rc.left;
+			int h = rc.bottom - rc.top;
 			POINT pt = { rc.left, rcVer.top + 28 };
 			::ScreenToClient( GetHwnd(), &pt );
-			::SetWindowPos( hAuthor, nullptr, pt.x, pt.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
-		}
+			WCHAR szAuthor[128] = { 0 };
+			::GetWindowTextW( hAuthor, szAuthor, 128 );
+			::ShowWindow( hAuthor, SW_HIDE ); // 元の選択不可ラベルを隠す
 
+			HWND hEditAuthor = ::CreateWindowExW(
+				0, L"EDIT", szAuthor,
+				WS_CHILD | WS_VISIBLE | ES_READONLY | ES_AUTOHSCROLL,
+				pt.x, pt.y, w, h,
+				GetHwnd(), nullptr, nullptr, nullptr
+			);
+			::SendMessageW( hEditAuthor, WM_SETFONT, ::SendMessageW( hAuthor, WM_GETFONT, 0, 0 ), TRUE );
+		}
 		// 2) 「Copyright」を「原作者:」のすぐ次の行（+48px）に空行なしで配置
 		if( hCopy != nullptr ){
 			RECT rc;
 			::GetWindowRect( hCopy, &rc );
+			int w = rc.right - rc.left;
+			int h = rc.bottom - rc.top;
 			POINT pt = { rc.left, rcVer.top + 48 };
 			::ScreenToClient( GetHwnd(), &pt );
-			::SetWindowPos( hCopy, nullptr, pt.x, pt.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER );
-		}
 
+			WCHAR szCopy[128] = { 0 };
+			::GetWindowTextW( hCopy, szCopy, 128 );
+			::ShowWindow( hCopy, SW_HIDE ); // 元の選択不可ラベルを隠す
+
+			HWND hEditCopy = ::CreateWindowExW(
+				0, L"EDIT", szCopy,
+				WS_CHILD | WS_VISIBLE | ES_READONLY | ES_AUTOHSCROLL,
+				pt.x, pt.y, w, h,
+				GetHwnd(), nullptr, nullptr, nullptr
+			);
+			::SendMessageW( hEditCopy, WM_SETFONT, ::SendMessageW( hCopy, WM_GETFONT, 0, 0 ), TRUE );
+		}
 		// 3) ライセンス説明枠、ボタン類、ダイアログ全体の高さを連動して上に詰める
 		if( hDesc != nullptr ){
 			RECT rcDesc;
