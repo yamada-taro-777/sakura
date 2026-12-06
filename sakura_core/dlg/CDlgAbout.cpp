@@ -1,4 +1,4 @@
-﻿/*!	@file
+/*!	@file
 	@brief バージョン情報ダイアログ
 
 	@author Norio Nakatani
@@ -172,13 +172,15 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 	GetAppVersionInfo( nullptr, VS_VERSION_INFO, &dwVersionMS, &dwVersionLS );
 	
 	cmemMsg.AppendStringF(
-		L"%s Ver. %d.%d.%d.%d " LTEXT(BUILD_ENV_NAME) LTEXT(VERSION_HASH) L"\r\n",
+// ### 		L"%s Ver. %d.%d.%d.%d " LTEXT(BUILD_ENV_NAME) LTEXT(VERSION_HASH) L"\r\n",
+		L"%s Ver. %d.%d.%d.%d " LTEXT(BUILD_ENV_NAME) L"\r\n",
 		LS(STR_GSTR_APPNAME),
 		HIWORD(dwVersionMS), LOWORD(dwVersionMS), HIWORD(dwVersionLS), LOWORD(dwVersionLS) // e.g. {2, 3, 2, 0}
 	);
 
 	// 2行目
-#ifdef GIT_COMMIT_HASH
+/* ###
+	#ifdef GIT_COMMIT_HASH
 	cmemMsg.AppendString( L"(GitHash " _T(GIT_COMMIT_HASH) L")\r\n" );
 #endif
 
@@ -209,7 +211,7 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 		cFileTime->wMinute,
 		cFileTime->wSecond
 	);
-
+### */
 	// パッチの情報をコンパイル時に渡せるようにする
 #ifdef SKR_PATCH_INFO
 	cmemMsg.AppendString( L"      " );
@@ -246,6 +248,7 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 	(void)CDialog::OnInitDialog( GetHwnd(), wParam, lParam );
 
 	// URLウィンドウをサブクラス化する
+/* ###
 	m_UrlUrWnd.SetSubclassWindow( GetItemHwnd( IDC_STATIC_URL_UR ) );
 #ifdef GIT_REMOTE_ORIGIN_URL
 	m_UrlGitWnd.SetSubclassWindow( GetItemHwnd( IDC_STATIC_URL_GIT ) );
@@ -259,6 +262,35 @@ BOOL CDlgAbout::OnInitDialog( HWND hwndDlg, WPARAM wParam, LPARAM lParam )
 #if defined( GITHUB_PR_HEAD_URL )
 	m_UrlGitHubPRWnd.SetSubclassWindow( GetItemHwnd( IDC_STATIC_URL_GITHUB_PR ) );
 #endif
+### */
+
+// ### ここから追加
+	// URLリンクと、同じ行にある見出しラベル（Project URL: など）をすべて非表示にする
+	const int urlIds[] = {
+		IDC_STATIC_URL_UR,
+		IDC_STATIC_URL_GIT,
+		IDC_STATIC_URL_CI_BUILD,
+		IDC_STATIC_URL_GITHUB_COMMIT,
+		IDC_STATIC_URL_GITHUB_PR
+	};
+	for( int id : urlIds ){
+		HWND hUrl = GetItemHwnd( id );
+		if( hUrl != nullptr ){
+			RECT rcUrl;
+			::GetWindowRect( hUrl, &rcUrl );
+			::ShowWindow( hUrl, SW_HIDE );
+			for( HWND hChild = ::GetWindow( GetHwnd(), GW_CHILD ); hChild != nullptr; hChild = ::GetWindow( hChild, GW_HWNDNEXT ) ){
+				if( hChild != hUrl && ::IsWindowVisible( hChild ) ){
+					RECT rcChild;
+					::GetWindowRect( hChild, &rcChild );
+					if( abs( rcChild.top - rcUrl.top ) < 5 && rcChild.right <= rcUrl.left ){
+						::ShowWindow( hChild, SW_HIDE );
+					}
+				}
+			}
+		}
+	}
+// ### ここまでを追加
 
 	//	Oct. 22, 2005 genta 原作者ホームページが無くなったので削除
 	//m_UrlOrgWnd.SubclassWindow( GetItemHwnd(IDC_STATIC_URL_ORG ) );
