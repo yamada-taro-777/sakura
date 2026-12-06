@@ -1,4 +1,4 @@
-﻿/*! @file */
+/*! @file */
 /*
 	Copyright (C) 2026, Sakura Editor Organization
 
@@ -184,7 +184,7 @@ std::wstring QuoteArg(const std::wstring_view arg)
 		}
 	);
 
-	strCommandLine.erase(strCommandLine.cbegin());	// 先頭のスペースを削除
+// ###	strCommandLine.erase(strCommandLine.cbegin());	// 先頭のスペースを削除
 
 	return Me::CreateProcessW(
 		exePath,
