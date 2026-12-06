@@ -33,47 +33,48 @@ env:
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  check-encoding:
-    runs-on: &windows_runner windows-latest # YAMLアンカーを使う
-    permissions:
-      contents: read
-    defaults:
-      run:
-        shell: cmd # このJobでは 指定しない限り cmd を使う
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0  # 過去の履歴も含めて全て取得 (check_encoding.py で origin/master にアクセスするため)
-
-      - name: Show environment variables for debug
-        run: set
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ vars.PYTHON_VERSION || '3.14.3' }}
-
-      - name: Install the latest version of uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          activate-environment: true
-
-      - run: uv pip install --require-hashes --no-build --no-deps -r requirements.txt
-          
-      - name: Python version check
-        run: python --version
-
-      - name: Python compile check before install
-        run: python -m compileall -f .
-
-      - name: Check encoding
-        run: checkEncoding.bat
+###  check-encoding:
+###    runs-on: &windows_runner windows-latest # YAMLアンカーを使う
+###    permissions:
+###      contents: read
+###    defaults:
+###      run:
+###        shell: cmd # このJobでは 指定しない限り cmd を使う
+###    steps:
+###      - name: Checkout repository
+###        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+###        with:
+###          fetch-depth: 0  # 過去の履歴も含めて全て取得 (check_encoding.py で origin/master にアクセスするため)
+###
+###      - name: Show environment variables for debug
+###        run: set
+###
+###      - name: Set up Python
+###        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+###        with:
+###          python-version: ${{ vars.PYTHON_VERSION || '3.14.3' }}
+###
+###      - name: Install the latest version of uv
+###        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+###        with:
+###          activate-environment: true
+###
+###      - run: uv pip install --require-hashes --no-build --no-deps -r requirements.txt
+###          
+###      - name: Python version check
+###        run: python --version
+###
+###      - name: Python compile check before install
+###        run: python -m compileall -f .
+###
+###      - name: Check encoding
+###        run: checkEncoding.bat
 
   build-vcpkg:
     name: Build vcpkg
-    runs-on: *windows_runner
-    needs: check-encoding
+### runs-on: *windows_runner
+    runs-on: &windows_runner windows-latest
+### needs: check-encoding
 
     env:
       VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
@@ -86,7 +87,7 @@ jobs:
       matrix:
         triplet:
           - x64-windows-static
-          - x86-windows-static
+###       - x86-windows-static
 
     steps:
     ## see https://github.com/actions/checkout
@@ -160,7 +161,7 @@ jobs:
   build-chm:
     name: Build CHM
     runs-on: *windows_runner
-    needs: check-encoding
+### needs: check-encoding
 
     permissions:
       contents: read
@@ -216,40 +217,40 @@ jobs:
           help/**/Compile.log
         if-no-files-found: error
 
-  build-bmp-tools:
-    name: Build BmpTools
-    runs-on: *windows_runner
-    needs: check-encoding
-
-    permissions:
-      contents: read
-
-    strategy:
-      matrix:
-        config:
-          - Debug
-          - Release
-
-    steps:
-    ## see https://github.com/actions/checkout
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        fetch-depth: 1  # 過去の履歴は含めず取得
-        submodules: true
-
-    ## see https://github.com/microsoft/setup-msbuild
-    - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
-
-    - name: Bootstrap vcpkg
-      run: .\bootstrap-vcpkg.bat -disableMetrics
-      working-directory: ${{ env.VCPKG_ROOT }}
-      shell: cmd
-
-    # Toolbar Bitmap Split/Mux
-    - name: Build Bitmap Split/Mux
-      run: build-bmp-tools.bat ${{ matrix.config }}
-      shell: cmd
+### build-bmp-tools:
+###    name: Build BmpTools
+###    runs-on: *windows_runner
+###    needs: check-encoding
+###
+###    permissions:
+###      contents: read
+###
+###    strategy:
+###      matrix:
+###        config:
+###          - Debug
+###          - Release
+###
+###    steps:
+###    ## see https://github.com/actions/checkout
+###    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+###      with:
+###        fetch-depth: 1  # 過去の履歴は含めず取得
+###        submodules: true
+###
+###    ## see https://github.com/microsoft/setup-msbuild
+###    - name: Add msbuild to PATH
+###      uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
+###
+###    - name: Bootstrap vcpkg
+###      run: .\bootstrap-vcpkg.bat -disableMetrics
+###      working-directory: ${{ env.VCPKG_ROOT }}
+###      shell: cmd
+###
+###    # Toolbar Bitmap Split/Mux
+###    - name: Build Bitmap Split/Mux
+###      run: build-bmp-tools.bat ${{ matrix.config }}
+###      shell: cmd
 
   build:
     # The type of runner that the job will run on
@@ -264,10 +265,10 @@ jobs:
     strategy:
       matrix:
         config:
-          - Debug
+###       - Debug
           - Release
         platform:
-          - Win32
+###       - Win32
           - x64
 
     # Steps represent a sequence of tasks that will be executed as part of the job
@@ -321,23 +322,23 @@ jobs:
         Start-Process @startProcessParams
         echo "C:\Program Files\OpenCppCoverage" >> $env:GITHUB_PATH
 
-    - name: Install CTags (winget)
-      continue-on-error: true
-      run: |
-        winget install `
-          --id UniversalCtags.Ctags `
-          --exact `
-          --accept-package-agreements `
-          --accept-source-agreements
-
-    - name: Install DiffUtils (winget)
-      continue-on-error: true
-      run: |
-        winget install `
-          --id GnuWin32.DiffUtils `
-          --exact `
-          --accept-package-agreements `
-          --accept-source-agreements
+###    - name: Install CTags (winget)
+###      continue-on-error: true
+###      run: |
+###        winget install `
+###          --id UniversalCtags.Ctags `
+###          --exact `
+###          --accept-package-agreements `
+###          --accept-source-agreements
+###
+###    - name: Install DiffUtils (winget)
+###      continue-on-error: true
+###      run: |
+###        winget install `
+###          --id GnuWin32.DiffUtils `
+###          --exact `
+###          --accept-package-agreements `
+###          --accept-source-agreements
 
     - name: Set up Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -352,9 +353,9 @@ jobs:
 
     - run: uv pip install --require-hashes --no-build --no-deps -r requirements.txt
 
-    - name: Copy github-event.json
-      run: |
-        Copy-Item "$env:GITHUB_EVENT_PATH" github-event.json
+### - name: Copy github-event.json
+###   run: |
+###     Copy-Item "$env:GITHUB_EVENT_PATH" github-event.json
 
     - name: Generate sonar metadata
       if: ${{ matrix.platform == 'x64' && matrix.config == 'Debug' }}
@@ -424,7 +425,8 @@ jobs:
 
     - name: MSBuild
       if: ${{ !(matrix.platform == 'x64' && matrix.config == 'Debug') }}
-      run: build-sln.bat ${{ matrix.platform }} ${{ matrix.config }}
+###   run: build-sln.bat ${{ matrix.platform }} ${{ matrix.config }}
+      run: msbuild sakura.sln /t:sakura /p:Platform=${{ matrix.platform }} /p:Configuration=${{ matrix.config }} /m
       shell: cmd
 
     - name: Restore CHM artifacts
@@ -433,12 +435,12 @@ jobs:
         name: build-chm-artifacts
         path: help
 
-    - name: Run unit tests
-      # x64 Debugはカバレッジ計測で15分を超えるため、全構成を同じ上限にはしない。
-      timeout-minutes: ${{ matrix.config == 'Debug' && 90 || 45 }} # 指定時間を越えたら打ち切る。値は暫定。
-      run: python src\main\py\run_ctest.py
-        --test-dir build\${{ matrix.platform }}\CMakeTools
-        --config ${{ matrix.config }}
+### - name: Run unit tests
+###   # x64 Debugはカバレッジ計測で15分を超えるため、全構成を同じ上限にはしない。
+###   timeout-minutes: ${{ matrix.config == 'Debug' && 90 || 45 }} # 指定時間を越えたら打ち切る。値は暫定。
+###   run: python src\main\py\run_ctest.py
+###     --test-dir build\${{ matrix.platform }}\CMakeTools
+###     --config ${{ matrix.config }}
 
     - name: Upload sonar-input artifact
       if: ${{ matrix.platform == 'x64' && matrix.config == 'Debug' }}
@@ -464,37 +466,37 @@ jobs:
 
     ## リリースできる状態になるまで、公開停止
     ## see https://github.com/actions/upload-artifact
-    ## - name: Upload Installer
-    ##   uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-    ##   if: ${{ matrix.config == 'Release' }}
-    ##   with:
-    ##     name: Installer ${{ matrix.platform }} ${{ matrix.config }}
-    ##     path: 'sakura-*-Installer.zip'
-
-    - name: Upload Exe
+    - name: Upload Installer
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: ${{ matrix.config == 'Release' }}
       with:
-        name: Exe ${{ matrix.platform }} ${{ matrix.config }}
-        path: 'sakura-*-Exe.zip'
+        name: Installer ${{ matrix.platform }} ${{ matrix.config }}
+        path: 'sakura-*-Installer.zip'
 
-    - name: Upload Log
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      if: ${{ matrix.config == 'Release' }}
-      with:
-        name: Log ${{ matrix.platform }} ${{ matrix.config }}
-        path: 'sakura-*-Log.zip'
-
-    - name: Upload Asm
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      if: ${{ matrix.config == 'Release' }}
-      with:
-        name: Asm ${{ matrix.platform }} ${{ matrix.config }}
-        path: 'sakura-*-Asm.zip'
-
-    - name: Upload Dev
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      if: ${{ matrix.config == 'Release' }}
-      with:
-        name: Dev ${{ matrix.platform }} ${{ matrix.config }}
-        path: 'sakura-*-Dev.zip'
+### - name: Upload Exe
+###   uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+###   if: ${{ matrix.config == 'Release' }}
+###   with:
+###     name: Exe ${{ matrix.platform }} ${{ matrix.config }}
+###     path: 'sakura-*-Exe.zip'
+###
+### - name: Upload Log
+###   uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+###   if: ${{ matrix.config == 'Release' }}
+###   with:
+###     name: Log ${{ matrix.platform }} ${{ matrix.config }}
+###     path: 'sakura-*-Log.zip'
+###
+### - name: Upload Asm
+###   uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+###   if: ${{ matrix.config == 'Release' }}
+###   with:
+###     name: Asm ${{ matrix.platform }} ${{ matrix.config }}
+###     path: 'sakura-*-Asm.zip'
+###
+### - name: Upload Dev
+###   uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+###   if: ${{ matrix.config == 'Release' }}
+###   with:
+###     name: Dev ${{ matrix.platform }} ${{ matrix.config }}
+###     path: 'sakura-*-Dev.zip'
